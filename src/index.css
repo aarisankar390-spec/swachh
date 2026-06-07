@@ -1,0 +1,138 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 140 30% 98%;
+    --foreground: 140 40% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 140 40% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 140 40% 10%;
+
+    --primary: 152 85% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 195 90% 45%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 150 20% 94%;
+    --muted-foreground: 140 20% 40%;
+
+    --accent: 150 40% 92%;
+    --accent-foreground: 152 80% 20%;
+
+    --destructive: 347 77% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 150 20% 90%;
+    --input: 150 20% 90%;
+    --ring: 152 76% 36%;
+
+    --radius: 1rem;
+  }
+
+  .dark {
+    --background: 140 40% 6%;
+    --foreground: 150 20% 98%;
+    
+    --card: 140 30% 10%;
+    --card-foreground: 150 20% 98%;
+
+    --popover: 140 30% 10%;
+    --popover-foreground: 150 20% 98%;
+
+    --primary: 152 76% 46%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 90% 60%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 140 20% 16%;
+    --muted-foreground: 150 10% 60%;
+
+    --accent: 140 20% 20%;
+    --accent-foreground: 150 20% 98%;
+
+    --destructive: 347 77% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 140 20% 20%;
+    --input: 140 20% 20%;
+    --ring: 152 76% 46%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply text-foreground font-sans antialiased;
+    background: linear-gradient(135deg, hsl(140 40% 95%), hsl(190 40% 95%), hsl(150 50% 90%));
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+  }
+  
+  .dark body {
+    background: linear-gradient(135deg, hsl(140 40% 10%), hsl(190 40% 10%), hsl(150 50% 8%));
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+  }
+
+  @keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+}
+
+@layer utilities {
+  .surface-0 {
+    @apply bg-background relative overflow-hidden;
+  }
+  .surface-1 {
+    @apply bg-card/60 backdrop-blur-xl border border-white/20 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.05)] text-card-foreground transition-all duration-300;
+  }
+  .surface-1:hover {
+    @apply bg-card/80 border-white/40 shadow-[0_8px_32px_-8px_rgba(34,197,94,0.15)] transform -translate-y-[2px];
+  }
+  .surface-2 {
+    @apply bg-card/80 backdrop-blur-xl shadow-[0_16px_48px_-12px_rgba(0,0,0,0.1)] border border-white/20;
+  }
+  .glass {
+    @apply bg-white/40 dark:bg-black/40 backdrop-blur-lg border border-white/20 shadow-xl;
+  }
+  .press-in {
+    @apply active:scale-[0.98] transition-transform duration-150;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  .text-mono {
+    @apply font-mono;
+  }
+  .text-display {
+    @apply tracking-tight font-semibold text-foreground;
+  }
+  .text-body {
+    @apply text-[15px] leading-relaxed text-muted-foreground;
+  }
+  .animate-stagger {
+    animation: staggerIn 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    opacity: 0;
+  }
+  @keyframes staggerIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
