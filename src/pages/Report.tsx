@@ -6,7 +6,7 @@ import { TopHeader } from "@/components/TopHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { ReportCard } from "@/components/ReportCard";
 import exifr from "exifr";
-import { formatIndianTime } from "@/lib/utils";
+import { formatIndianTime, getApiBaseUrl } from "../lib/utils";
 
 const categories = [
   "Garbage Dumping",
@@ -64,7 +64,7 @@ const Report = () => {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const url = `http://${window.location.hostname}:5000/api/complaints`;
+        const url = `${getApiBaseUrl()}/api/complaints`;
         const response = await fetch(url);
         if (response.ok) {
           const data = await response.json();
@@ -171,7 +171,7 @@ const Report = () => {
     let newReport: any = null;
 
     try {
-      const response = await fetch(`http://${window.location.hostname}:5000/api/complaints`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/complaints`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newReportData)

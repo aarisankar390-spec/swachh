@@ -42,3 +42,11 @@ export function formatIndianTime(dateInput: string | Date | number) {
     second: "2-digit"
   });
 }
+
+export function getApiBaseUrl() {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && envUrl.trim() !== "") {
+    return envUrl;
+  }
+  return `http://${window.location.hostname}:5000`;
+}

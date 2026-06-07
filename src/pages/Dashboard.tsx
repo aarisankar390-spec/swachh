@@ -7,7 +7,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { ComplianceScore } from "@/components/ComplianceScore";
 import { WasteTracker } from "@/components/WasteTracker";
 import { ReportCard } from "@/components/ReportCard";
-import { formatIndianTime } from "@/lib/utils";
+import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
 
 const segregationData = [
   { label: "Dry Waste", icon: Recycle, value: "2.1 kg", color: "text-primary" },
@@ -29,7 +29,7 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const url = `http://${window.location.hostname}:5000/api/complaints`;
+        const url = `${getApiBaseUrl()}/api/complaints`;
         const response = await fetch(url);
         if (response.ok) {
           const data = await response.json();

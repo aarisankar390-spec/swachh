@@ -3,7 +3,7 @@ import { TopHeader } from "@/components/TopHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { motion } from "framer-motion";
 import { Edit2, Save, Trash2 } from "lucide-react";
-import { formatIndianTime } from "@/lib/utils";
+import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
 
 const initialZoneData: Record<string, any[]> = {
   North: [
@@ -40,7 +40,7 @@ const ZoneDashboard = () => {
   const fetchReports = async (currentUser: any) => {
     const zone = currentUser.zone || "North";
     try {
-      const response = await fetch(`http://${window.location.hostname}:5000/api/complaints?zone=${zone}`);
+      const response = await fetch(`${getApiBaseUrl()}/api/complaints?zone=${zone}`);
       if (response.ok) {
         const data = await response.json();
         setReports(data.map((item: any) => ({

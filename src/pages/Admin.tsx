@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BarChart3, Users, Truck, Recycle, AlertTriangle, TrendingUp, MapPin, ChevronDown, Map, Download, Activity } from "lucide-react";
 import { TopHeader } from "@/components/TopHeader";
 import { StatCounter } from "@/components/StatCounter";
-import { formatIndianTime } from "@/lib/utils";
+import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
 
 const metrics = [
   { icon: Recycle, value: "847 T", label: "Waste Collected Today" },
@@ -79,7 +79,7 @@ const Admin = () => {
 
   const fetchAllReports = async () => {
     try {
-      const response = await fetch(`http://${window.location.hostname}:5000/api/complaints`);
+      const response = await fetch(`${getApiBaseUrl()}/api/complaints`);
       if (response.ok) {
         const data = await response.json();
         setReports(data.map((item: any) => ({

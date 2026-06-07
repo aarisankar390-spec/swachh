@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { UserCircle, Shield, Building, MapPin, Lock, Mail, ArrowRight, ChevronDown } from "lucide-react";
+import { getApiBaseUrl } from "../lib/utils";
 
 export type Role = "main_admin" | "zone_admin" | "sub_admin" | "citizen";
 export type Zone = "East" | "West" | "North" | "South" | "All";
@@ -42,7 +43,7 @@ const Login = () => {
     try {
       let data;
       try {
-        const response = await fetch(`http://${window.location.hostname}:5000/api/auth/login`, {
+        const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password, role }),
