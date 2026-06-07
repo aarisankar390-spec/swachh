@@ -67,12 +67,7 @@ const Report = () => {
       try {
         let query = supabase
           .from("complaints")
-          .select(`
-            *,
-            users (
-              name
-            )
-          `)
+          .select("*")
           .order("created_at", { ascending: false });
 
         if (user && user.role === "citizen") {
