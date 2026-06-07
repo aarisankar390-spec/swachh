@@ -6,7 +6,8 @@ import { TopHeader } from "@/components/TopHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { ReportCard } from "@/components/ReportCard";
 import exifr from "exifr";
-import { formatIndianTime, getApiBaseUrl } from "../lib/utils";
+import { formatIndianTime } from "../lib/utils";
+import { supabase } from "../lib/supabase";
 
 const categories = [
   "Garbage Dumping",
@@ -64,28 +65,42 @@ const Report = () => {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const url = `${getApiBaseUrl()}/api/complaints`;
-        const response = await fetch(url);
-        if (response.ok) {
-          const data = await response.json();
-          setReports(data.map((item: any) => ({
-            id: item.id.toString(),
-            category: item.title,
-            description: item.description,
-            image: item.image,
-            location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
-            time: formatIndianTime(item.created_at),
-            status: item.status
-          })));
-        } else {
-          throw new Error("API failed");
+        let query = supabase
+          .from("complaints")
+          .select(`
+            *,
+            users (
+              name
+            )
+          `)
+          .order("created_at", { ascending: false });
+
+        if (user && user.role === "citizen") {
+          query = query.eq("user_id", user.id);
         }
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        setReports(data.map((item: any) => ({
+          id: item.id.toString(),
+          category: item.title,
+          description: item.description,
+          image: item.image,
+          location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
+          time: formatIndianTime(item.created_at),
+          status: item.status
+        })));
       } catch (e) {
         // Fallback to localStorage
         const local = localStorage.getItem("allComplaints");
         if (local) {
           const parsed = JSON.parse(local);
-          setReports(parsed);
+          if (user && user.role === "citizen") {
+            setReports(parsed.filter((r: any) => r.user_id === user.id));
+          } else {
+            setReports(parsed);
+          }
         } else {
           const initial = [
             { id: "4022", category: "Garbage Dumping", location: "Gandhipuram, CBE North", time: formatIndianTime(Date.now() - 2 * 3600 * 1000), status: "in-progress" as const, user_id: 1, area: "Gandhipuram", zone: "North" },
@@ -169,15 +184,14 @@ const Report = () => {
     };
 
     let newReport: any = null;
-
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/complaints`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newReportData)
-      });
-      if (!response.ok) throw new Error("API failed");
-      const saved = await response.json();
+      const { data: saved, error } = await supabase
+        .from("complaints")
+        .insert([newReportData])
+        .select()
+        .maybeSingle();
+
+      if (error || !saved) throw error || new Error("Failed to save complaint");
       
       newReport = {
         id: saved.id.toString(),

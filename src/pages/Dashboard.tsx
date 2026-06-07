@@ -7,7 +7,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { ComplianceScore } from "@/components/ComplianceScore";
 import { WasteTracker } from "@/components/WasteTracker";
 import { ReportCard } from "@/components/ReportCard";
-import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
+import { formatIndianTime } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 const segregationData = [
   { label: "Dry Waste", icon: Recycle, value: "2.1 kg", color: "text-primary" },
@@ -29,22 +30,22 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const url = `${getApiBaseUrl()}/api/complaints`;
-        const response = await fetch(url);
-        if (response.ok) {
-          const data = await response.json();
-          setReports(data.map((item: any) => ({
-            id: item.id.toString(),
-            category: item.title,
-            description: item.description,
-            image: item.image,
-            location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
-            time: formatIndianTime(item.created_at),
-            status: item.status
-          })).slice(0, 3));
-        } else {
-          throw new Error("API failed");
-        }
+        const { data, error } = await supabase
+          .from("complaints")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        setReports(data.map((item: any) => ({
+          id: item.id.toString(),
+          category: item.title,
+          description: item.description,
+          image: item.image,
+          location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
+          time: formatIndianTime(item.created_at),
+          status: item.status
+        })).slice(0, 3));
       } catch (e) {
         // Fallback to localStorage
         const local = localStorage.getItem("allComplaints");

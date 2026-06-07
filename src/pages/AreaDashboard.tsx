@@ -3,7 +3,8 @@ import { TopHeader } from "@/components/TopHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { motion } from "framer-motion";
 import { Edit2, Save, Truck, Trash2, MapPin, Activity } from "lucide-react";
-import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
+import { formatIndianTime } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 const initialAreaData: Record<string, any> = {
   Peelamedu: {
@@ -35,21 +36,23 @@ const AreaDashboard = () => {
   const fetchReports = async (currentUser: any) => {
     const area = currentUser.area || "Peelamedu";
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/complaints?area=${area}`);
-      if (response.ok) {
-        const data = await response.json();
-        setReports(data.map((item: any) => ({
-          id: item.id.toString(),
-          category: item.title,
-          description: item.description,
-          location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
-          time: formatIndianTime(item.created_at),
-          status: item.status,
-          image: item.image
-        })));
-      } else {
-        throw new Error("API failed");
-      }
+      const { data, error } = await supabase
+        .from("complaints")
+        .select("*")
+        .eq("assigned_area", area)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setReports(data.map((item: any) => ({
+        id: item.id.toString(),
+        category: item.title,
+        description: item.description,
+        location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
+        time: formatIndianTime(item.created_at),
+        status: item.status,
+        image: item.image
+      })));
     } catch (e) {
       // Fallback to localStorage
       const local = localStorage.getItem("allComplaints");
@@ -89,12 +92,12 @@ const AreaDashboard = () => {
 
   const handleStatusChange = async (reportId: string, newStatus: "pending" | "in-progress" | "resolved" | "closed") => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/complaints/${reportId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus })
-      });
-      if (!response.ok) throw new Error("API failed");
+      const { error } = await supabase
+        .from("complaints")
+        .update({ status: newStatus })
+        .eq("id", parseInt(reportId));
+
+      if (error) throw error;
     } catch (err) {
       console.warn("Backend update failed. Updating in localStorage.", err);
     }

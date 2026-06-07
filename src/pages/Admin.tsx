@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BarChart3, Users, Truck, Recycle, AlertTriangle, TrendingUp, MapPin, ChevronDown, Map, Download, Activity } from "lucide-react";
 import { TopHeader } from "@/components/TopHeader";
 import { StatCounter } from "@/components/StatCounter";
-import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
+import { formatIndianTime } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 const metrics = [
   { icon: Recycle, value: "847 T", label: "Waste Collected Today" },
@@ -79,23 +80,24 @@ const Admin = () => {
 
   const fetchAllReports = async () => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/complaints`);
-      if (response.ok) {
-        const data = await response.json();
-        setReports(data.map((item: any) => ({
-          id: item.id.toString(),
-          category: item.title,
-          description: item.description,
-          location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
-          time: formatIndianTime(item.created_at),
-          status: item.status,
-          area: item.assigned_area,
-          zone: item.assigned_zone,
-          image: item.image
-        })));
-      } else {
-        throw new Error("API failed");
-      }
+      const { data, error } = await supabase
+        .from("complaints")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setReports(data.map((item: any) => ({
+        id: item.id.toString(),
+        category: item.title,
+        description: item.description,
+        location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
+        time: formatIndianTime(item.created_at),
+        status: item.status,
+        area: item.assigned_area,
+        zone: item.assigned_zone,
+        image: item.image
+      })));
     } catch (e) {
       // Fallback to localStorage
       const local = localStorage.getItem("allComplaints");

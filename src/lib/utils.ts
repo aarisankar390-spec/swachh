@@ -42,19 +42,3 @@ export function formatIndianTime(dateInput: string | Date | number) {
     second: "2-digit"
   });
 }
-
-import { BACKEND_URL } from "../config";
-
-export function getApiBaseUrl() {
-  // 1. Check if BACKEND_URL is set in src/config.ts
-  if (BACKEND_URL && BACKEND_URL.trim() !== "") {
-    return BACKEND_URL;
-  }
-  // 2. Check if VITE_API_URL environment variable is set
-  const envUrl = import.meta.env.VITE_API_URL;
-  if (envUrl && envUrl.trim() !== "") {
-    return envUrl;
-  }
-  // 3. Fallback to local network hostname
-  return `http://${window.location.hostname}:5000`;
-}

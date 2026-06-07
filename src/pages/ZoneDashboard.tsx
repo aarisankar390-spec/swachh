@@ -3,7 +3,8 @@ import { TopHeader } from "@/components/TopHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { motion } from "framer-motion";
 import { Edit2, Save, Trash2 } from "lucide-react";
-import { formatIndianTime, getApiBaseUrl } from "@/lib/utils";
+import { formatIndianTime } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 const initialZoneData: Record<string, any[]> = {
   North: [
@@ -40,23 +41,25 @@ const ZoneDashboard = () => {
   const fetchReports = async (currentUser: any) => {
     const zone = currentUser.zone || "North";
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/complaints?zone=${zone}`);
-      if (response.ok) {
-        const data = await response.json();
-        setReports(data.map((item: any) => ({
-          id: item.id.toString(),
-          category: item.title,
-          description: item.description,
-          location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
-          time: formatIndianTime(item.created_at),
-          status: item.status,
-          area: item.assigned_area,
-          zone: item.assigned_zone,
-          image: item.image
-        })));
-      } else {
-        throw new Error("API failed");
-      }
+      const { data, error } = await supabase
+        .from("complaints")
+        .select("*")
+        .eq("assigned_zone", zone)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setReports(data.map((item: any) => ({
+        id: item.id.toString(),
+        category: item.title,
+        description: item.description,
+        location: `${item.assigned_area}, CBE ${item.assigned_zone}`,
+        time: formatIndianTime(item.created_at),
+        status: item.status,
+        area: item.assigned_area,
+        zone: item.assigned_zone,
+        image: item.image
+      })));
     } catch (e) {
       // Fallback to localStorage
       const local = localStorage.getItem("allComplaints");

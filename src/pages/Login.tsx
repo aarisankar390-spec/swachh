@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { UserCircle, Shield, Building, MapPin, Lock, Mail, ArrowRight, ChevronDown } from "lucide-react";
-import { getApiBaseUrl } from "../lib/utils";
+import { supabase, seedUsers } from "../lib/supabase";
+import bcrypt from "bcryptjs";
 
 export type Role = "main_admin" | "zone_admin" | "sub_admin" | "citizen";
 export type Zone = "East" | "West" | "North" | "South" | "All";
@@ -27,110 +28,70 @@ const coimbatoreAreas = [
 ];
 
 const Login = () => {
+  const navigate = useNavigate();
   const [role, setRole] = useState<Role>("citizen");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [selectedArea, setSelectedArea] = useState("");
-  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Check and seed default users on login page load
+    seedUsers();
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (role === "citizen" && !selectedArea) {
-      alert("Please select your area.");
+      alert("Please select your area first.");
       return;
     }
     
     try {
-      let data;
-      try {
-        const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password, role }),
-        });
+      // Direct Supabase Query
+      const { data: user, error } = await supabase
+        .from("users")
+        .select("*")
+        .eq("email", email.trim())
+        .eq("role", role)
+        .maybeSingle();
 
-        data = await response.json();
-
-        if (!response.ok) {
-          alert(data.error || "Login failed");
-          return;
-        }
-
-        // Assign chosen area for citizens
-        if (role === "citizen") {
-          const matchedZone = coimbatoreAreas.find(a => a.name === selectedArea)?.zone || "North";
-          data.user.area = selectedArea;
-          data.user.zone = matchedZone;
-        }
-      } catch (fetchErr) {
-        console.warn("Server connection failed. Using mock authentication.", fetchErr);
-        // Fallback to mock authentication when backend is not running
-        
-        let isValid = false;
-        let assignedArea = "All";
-        const lowerEmail = email.toLowerCase();
-        
-        const validAreas = [
-          "gandhipuram", "rspuram", "saibabacolony", "tatabad", "selvapuram",
-          "singanallur", "ramanathapuram", "podanur", "sundarapuram",
-          "peelamedu", "kalapatti", "chinniyampalayam",
-          "kuniamuthur", "madukkarai", "kovaipudur", "ganapathy"
-        ];
-
-        const getAreaName = (id: string) => {
-          const map: Record<string, string> = {
-            "rspuram": "RS Puram",
-            "saibabacolony": "Saibaba Colony"
-          };
-          if (map[id]) return map[id];
-          return id.charAt(0).toUpperCase() + id.slice(1);
-        };
-
-        if (role === "main_admin" && lowerEmail === "admin@swachhnet.com" && password === "yud123") isValid = true;
-        else if (role === "citizen" && lowerEmail === "citizen@swachhnet.com" && password === "yud123") isValid = true;
-        else if (role === "sub_admin" && password === "yud123" && lowerEmail.endsWith("@swachhnet.com")) {
-          const areaId = lowerEmail.replace("@swachhnet.com", "");
-          if (validAreas.includes(areaId)) {
-            isValid = true;
-            assignedArea = getAreaName(areaId);
-          }
-        }
-        else if (role === "zone_admin" && ["north@swachhnet.com", "south@swachhnet.com", "east@swachhnet.com", "west@swachhnet.com"].includes(lowerEmail) && password === "yud123") isValid = true;
-
-        if (!isValid) {
-          alert("Invalid user credentials");
-          return;
-        }
-
-        let assignedZone = "All";
-        if (role === "zone_admin") {
-          if (lowerEmail.includes("north")) assignedZone = "North";
-          else if (lowerEmail.includes("south")) assignedZone = "South";
-          else if (lowerEmail.includes("west")) assignedZone = "West";
-          else assignedZone = "East";
-        }
-
-        data = {
-          token: "mock-token-123",
-          user: {
-            id: 1,
-            name: role === "main_admin" ? "Main Admin" : role === "zone_admin" ? `${assignedZone} Zone Admin` : role === "sub_admin" ? `${assignedArea} Admin` : "Citizen User",
-            email: email,
-            role: role,
-            zone: role === "citizen" ? (coimbatoreAreas.find(a => a.name === selectedArea)?.zone || "North") : assignedZone,
-            area: role === "citizen" ? selectedArea : assignedArea
-          }
-        };
+      if (error || !user) {
+        alert("Invalid credentials or role");
+        return;
       }
 
+      const isPasswordValid = bcrypt.compareSync(password, user.password);
+      if (!isPasswordValid) {
+        alert("Invalid credentials or role");
+        return;
+      }
+
+      // Assign chosen area for citizens
+      let finalArea = user.area;
+      let finalZone = user.zone;
+      if (role === "citizen") {
+        const matchedZone = coimbatoreAreas.find(a => a.name === selectedArea)?.zone || "North";
+        finalArea = selectedArea;
+        finalZone = matchedZone;
+      }
+
+      const sessionUser = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        zone: finalZone,
+        area: finalArea
+      };
+
       // Store in session
-      localStorage.setItem("userSession", JSON.stringify(data.user));
-      localStorage.setItem("token", data.token);
+      localStorage.setItem("userSession", JSON.stringify(sessionUser));
+      localStorage.setItem("token", "supabase-session-token");
 
       // Redirect based on role
-      if (data.user.role === "main_admin") navigate("/admin");
-      else if (data.user.role === "zone_admin") navigate("/zone-dashboard");
-      else if (data.user.role === "sub_admin") navigate("/area-dashboard");
+      if (sessionUser.role === "main_admin") navigate("/admin");
+      else if (sessionUser.role === "zone_admin") navigate("/zone-dashboard");
+      else if (sessionUser.role === "sub_admin") navigate("/area-dashboard");
       else navigate("/dashboard"); // Citizen dashboard
     } catch (err) {
       console.error("Login error", err);
